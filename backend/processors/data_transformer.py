@@ -1,6 +1,6 @@
 import pandas as pd
 
-# These are our business rules - the thresholds we use to flag unhealthy behaviour
+# These are our rules - the thresholds we use to flag unhealthy behaviour
 THRESHOLDS = {
     "high_sugar_g": 100,       # more than 100g sugar = flagged
     "low_water_liters": 1.5,   # less than 1.5L water = flagged
@@ -18,16 +18,24 @@ def transform(valid_df):
     df = valid_df.copy()
 
     # Step 1: Convert columns to correct data types
-    # Right now everything is text (string) - we need numbers to be numbers
-    df["age"]             = pd.to_numeric(df["age"])
-    df["weight_kg"]       = pd.to_numeric(df["weight_kg"])
-    df["height_cm"]       = pd.to_numeric(df["height_cm"])
-    df["steps"]           = pd.to_numeric(df["steps"])
-    df["calories_intake"] = pd.to_numeric(df["calories_intake"])
-    df["water_liters"]    = pd.to_numeric(df["water_liters"])
-    df["protein_g"]       = pd.to_numeric(df["protein_g"])
-    df["sugar_g"]         = pd.to_numeric(df["sugar_g"])
-    df["sleep_hours"]     = pd.to_numeric(df["sleep_hours"])
+    # errors="coerce" means if a value can't be converted to a number
+    # it becomes NaN (empty) instead of crashing the whole program
+    numeric_cols = [
+        "age", "weight_kg", "height_cm", "steps",
+        "calories_intake", "water_liters", "protein_g",
+        "sugar_g", "sleep_hours"
+    ]
+    for col in numeric_cols:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+
+    # Drop rows where critical columns became NaN after conversion
+    # This handles any bad values that slipped past the validator
+    critical = ["weight_kg", "height_cm", "steps", "calories_intake", "sleep_hours"]
+    before = len(df)
+    df = df.dropna(subset=critical).reset_index(drop=True)
+    after = len(df)
+    if before != after:
+        print(f"  Transformer dropped {before - after} rows with unclean numeric values")
 
     # Step 2: Clean up text columns
     # Remove extra spaces, make names look proper
@@ -37,6 +45,8 @@ def transform(valid_df):
     # Step 3: Calculate BMI
     # BMI formula = weight in kg divided by height in meters squared
     # height_cm / 100 converts centimetres to metres
+
+    
     df["bmi"] = df["weight_kg"] / ((df["height_cm"] / 100) ** 2)
     df["bmi"] = df["bmi"].round(2)
 
@@ -88,7 +98,7 @@ if __name__ == "__main__":
     from processors.data_validator import validate
 
     df_raw        = read_folder("data\\sample")
-    valid_df, _   = validate(df_raw)
+    valid_df, _ ,_  = validate(df_raw)
     processed_df  = transform(valid_df)
 
     print("\nSample of processed data:")

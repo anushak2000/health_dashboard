@@ -6,53 +6,47 @@ def calculate_kpis(processed_df):
 
     df = processed_df.copy()
 
-    # ── Summary numbers ──────────────────────────────────────
-    # These are the big headline numbers shown on the dashboard
-
-    total_records = len(df)
-    total_people  = df["person_id"].nunique()
-    total_days    = df["date"].nunique()
-    date_from     = df["date"].min()
-    date_to       = df["date"].max()
-
-    avg_calories  = round(df["calories_intake"].mean(), 2)
-    avg_weight    = round(df["weight_kg"].mean(), 2)
-    avg_steps     = int(df["steps"].mean())
-    avg_sleep     = round(df["sleep_hours"].mean(), 2)
-    avg_water     = round(df["water_liters"].mean(), 2)
-    avg_bmi       = round(df["bmi"].mean(), 2)
-    avg_sugar     = round(df["sugar_g"].mean(), 2)
-
     summary = {
-        "total_records" : total_records,
-        "total_people"  : total_people,
-        "total_days"    : total_days,
-        "date_from"     : str(date_from),
-        "date_to"       : str(date_to),
-        "avg_calories"  : avg_calories,
-        "avg_weight_kg" : avg_weight,
-        "avg_steps"     : avg_steps,
-        "avg_sleep_hrs" : avg_sleep,
-        "avg_water_L"   : avg_water,
-        "avg_bmi"       : avg_bmi,
-        "avg_sugar_g"   : avg_sugar,
+        # Basics
+        "total_records" : int(len(df)),
+        "total_people"  : int(df["person_id"].nunique()),
+        "total_days"    : int(df["date"].nunique()),
+        "date_from"     : str(df["date"].min()),
+        "date_to"       : str(df["date"].max()),
+
+        # Averages
+        "avg_calories"  : round(df["calories_intake"].mean(), 2),
+        "avg_weight_kg" : round(df["weight_kg"].mean(), 2),
+        "avg_steps"     : int(df["steps"].mean()),
+        "avg_sleep_hrs" : round(df["sleep_hours"].mean(), 2),
+        "avg_water_L"   : round(df["water_liters"].mean(), 2),
+        "avg_bmi"       : round(df["bmi"].mean(), 2),
+        "avg_sugar_g"   : round(df["sugar_g"].mean(), 2),
+
+        # Min values
+        "min_steps"     : int(df["steps"].min()),
+        "min_sleep"     : round(df["sleep_hours"].min(), 2),
+        "min_calories"  : int(df["calories_intake"].min()),
+        "min_bmi"       : round(df["bmi"].min(), 2),
+        "min_water"     : round(df["water_liters"].min(), 2),
+        "min_sugar"     : round(df["sugar_g"].min(), 2),
+        "min_weight"    : round(df["weight_kg"].min(), 2),
+
+        # Max values
+        "max_steps"     : int(df["steps"].max()),
+        "max_sleep"     : round(df["sleep_hours"].max(), 2),
+        "max_calories"  : int(df["calories_intake"].max()),
+        "max_bmi"       : round(df["bmi"].max(), 2),
+        "max_water"     : round(df["water_liters"].max(), 2),
+        "max_sugar"     : round(df["sugar_g"].max(), 2),
+        "max_weight"    : round(df["weight_kg"].max(), 2),
     }
-
-    # ── Distribution counts ───────────────────────────────────
-    # How many people fall into each category
-
-    bmi_counts       = df["bmi_category"].value_counts().to_dict()
-    activity_counts  = df["activity_level"].value_counts().to_dict()
-    condition_counts = df["health_condition"].value_counts().to_dict()
 
     distributions = {
-        "bmi_category"    : bmi_counts,
-        "activity_level"  : activity_counts,
-        "health_condition": condition_counts,
+        "bmi_category"    : df["bmi_category"].value_counts().to_dict(),
+        "activity_level"  : df["activity_level"].value_counts().to_dict(),
+        "health_condition": df["health_condition"].value_counts().to_dict(),
     }
-
-    # ── Flag counts ───────────────────────────────────────────
-    # How many rows triggered each health concern flag
 
     flags = {
         "high_sugar"    : int(df["flag_high_sugar"].sum()),
@@ -62,10 +56,6 @@ def calculate_kpis(processed_df):
         "high_calories" : int(df["flag_high_calories"].sum()),
     }
 
-    # ── Daily trends ──────────────────────────────────────────
-    # Average numbers grouped by each date
-    # This is what powers the line charts on the dashboard
-
     daily = df.groupby("date").agg(
         records      = ("person_id",       "count"),
         avg_calories = ("calories_intake", "mean"),
@@ -74,29 +64,23 @@ def calculate_kpis(processed_df):
         avg_water    = ("water_liters",    "mean"),
         avg_bmi      = ("bmi",            "mean"),
         avg_sugar    = ("sugar_g",         "mean"),
-    ).reset_index()
+    ).reset_index().round(2)
 
-    daily = daily.round(2)
     daily["date"] = daily["date"].astype(str)
     trends = daily.to_dict(orient="records")
 
-    # ── Per person summary ────────────────────────────────────
-    # One row per person with their averages
-    # This powers the person-level table on the dashboard
-
     per_person = df.groupby(["person_id", "person_name"]).agg(
+        records         = ("date",            "count"),
         avg_calories    = ("calories_intake", "mean"),
         avg_steps       = ("steps",           "mean"),
         avg_sleep       = ("sleep_hours",     "mean"),
         avg_bmi         = ("bmi",            "mean"),
         days_low_sleep  = ("flag_low_sleep",  "sum"),
         days_high_sugar = ("flag_high_sugar", "sum"),
-    ).reset_index()
+    ).reset_index().round(2)
 
-    per_person = per_person.round(2)
-    by_person  = per_person.to_dict(orient="records")
+    by_person = per_person.to_dict(orient="records")
 
-    # ── Put it all together ───────────────────────────────────
     kpis = {
         "summary"      : summary,
         "distributions": distributions,
@@ -107,37 +91,3 @@ def calculate_kpis(processed_df):
 
     print("KPIs calculated successfully!")
     return kpis
-
-
-# Test it directly
-if __name__ == "__main__":
-    import sys
-    sys.path.append("backend")
-    from processors.data_reader      import read_folder
-    from processors.data_validator   import validate
-    from processors.data_transformer import transform
-
-    df_raw       = read_folder("data\\sample")
-    valid_df, _  = validate(df_raw)
-    processed_df = transform(valid_df)
-    kpis         = calculate_kpis(processed_df)
-
-    print("\n── Summary KPIs ──────────────────────")
-    for key, value in kpis["summary"].items():
-        print("  " + key + ": " + str(value))
-
-    print("\n── BMI Categories ────────────────────")
-    for key, value in kpis["distributions"]["bmi_category"].items():
-        print("  " + key + ": " + str(value))
-
-    print("\n── Health Flags ──────────────────────")
-    for key, value in kpis["flags"].items():
-        print("  " + key + ": " + str(value))
-
-    print("\n── Daily Trend (first 3 days) ────────")
-    for row in kpis["trends"][:3]:
-        print("  " + str(row))
-
-    print("\n── Per Person (first 3 people) ───────")
-    for row in kpis["by_person"][:3]:
-        print("  " + str(row))

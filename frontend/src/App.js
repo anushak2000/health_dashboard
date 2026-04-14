@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import './App.css';
 import {
   LineChart, Line, XAxis, YAxis, Tooltip,
-  BarChart, Bar, RadarChart, Radar,
-  PolarGrid, PolarAngleAxis, ResponsiveContainer, Legend
+  ResponsiveContainer
 } from 'recharts';
 
 const API = "http://localhost:8000";
@@ -15,27 +14,62 @@ function App() {
   const [search, setSearch]                 = useState("");
   const [showDropdown, setShowDropdown]     = useState(false);
   const [selectedPerson, setSelectedPerson] = useState(null);
-  const [dateFrom, setDateFrom]             = useState("2026-04-01");
-  const [dateTo, setDateTo]                 = useState("2026-04-10");
+  const [dateFrom, setDateFrom]             = useState("");
+  const [dateTo, setDateTo]                 = useState("");
+  const [minDate, setMinDate]               = useState("");
+  const [maxDate, setMaxDate]               = useState("");
 
-  // Load people list once on startup
+  // Load people list and date range on startup
   useEffect(() => {
     fetch(`${API}/people`)
       .then(r => r.json())
       .then(data => setAllPeople(data.people || []));
+
+    fetch(`${API}/daterange`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.status === "success") {
+          setMinDate(data.min_date);
+          setMaxDate(data.max_date);
+          setDateFrom(data.min_date);
+          setDateTo(data.max_date);
+        }
+      });
   }, []);
 
   // Load KPIs whenever date range changes
   useEffect(() => {
-    setLoading(true);
-    setSelectedPerson(null);
+    if (!dateFrom || !dateTo) return;
+    if (!kpis) setLoading(true);
     fetch(`${API}/process?date_from=${dateFrom}&date_to=${dateTo}`)
       .then(r => r.json())
-      .then(data => { setKpis(data.kpis); setLoading(false); })
+      .then(data => {
+        if (data.kpis) setKpis(data.kpis);
+        setLoading(false);
+      })
       .catch(() => setLoading(false));
   }, [dateFrom, dateTo]);
 
-  // Filter dropdown by search text
+  // Fallback — stop loading after 5 seconds
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!dateFrom || !dateTo) setLoading(false);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [dateFrom, dateTo]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClick(e) {
+      if (!e.target.closest(".search-wrap")) {
+        setShowDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  // Filter people by search text
   const filtered = search.trim() === ""
     ? allPeople
     : allPeople.filter(p =>
@@ -44,13 +78,12 @@ function App() {
       );
 
   function pickPerson(p) {
-    setSelectedPerson(p);
-    setSearch(p.person_name);
     setShowDropdown(false);
-
-    // Find this person's data from kpis
+    setSearch(p.person_name);
     if (kpis) {
-      const found = kpis.by_person.find(x => String(x.person_id) === String(p.person_id));
+      const found = kpis.by_person.find(
+        x => String(x.person_id) === String(p.person_id)
+      );
       setSelectedPerson({ ...p, stats: found });
     }
   }
@@ -60,8 +93,42 @@ function App() {
     setSearch("");
   }
 
-  if (loading) return <div className="loading">Loading dashboard...</div>;
-  if (!kpis)   return <div className="loading">Error — is the API running?</div>;
+  if (loading && !kpis) return <div className="loading">Loading dashboard...</div>;
+  if (!kpis) return <div className="loading">Error — is the API running?</div>;
+
+  // No data for selected period
+  if (kpis.summary.total_records === 0) return (
+    <div className="layout">
+      <div className="sidebar">
+        <div className="sidebar-top">
+          <h1>Health KPI</h1>
+          <p className="sidebar-sub">Dashboard</p>
+        </div>
+        <div className="sidebar-section">
+          <div className="section-title">Time Period</div>
+          <div className="date-filter">
+            <label>From</label>
+            <input type="date" value={dateFrom}
+              onChange={e => setDateFrom(e.target.value)} />
+            <label>To</label>
+            <input type="date" value={dateTo}
+              onChange={e => setDateTo(e.target.value)} />
+          </div>
+        </div>
+      </div>
+      <div className="main">
+        <div className="no-data">
+          <div className="no-data-icon">📭</div>
+          <h2>No data for this period</h2>
+          <p>Data is available from <strong>{minDate}</strong> to <strong>{maxDate}</strong></p>
+          <button className="reset-btn"
+            onClick={() => { setDateFrom(minDate); setDateTo(maxDate); }}>
+            Reset to full range
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 
   const s = kpis.summary;
 
@@ -75,52 +142,40 @@ function App() {
           <p className="sidebar-sub">Dashboard</p>
         </div>
 
-        {/* Date range filter */}
+        {/* Date filter */}
         <div className="sidebar-section">
           <div className="section-title">Time Period</div>
           <div className="date-filter">
             <label>From</label>
             <input type="date" value={dateFrom}
-              min="2026-04-01" max="2026-04-10"
               onChange={e => setDateFrom(e.target.value)} />
             <label>To</label>
             <input type="date" value={dateTo}
-              min="2026-04-01" max="2026-04-10"
               onChange={e => setDateTo(e.target.value)} />
           </div>
           <div className="date-note">{s.total_days} days · {s.total_people} people</div>
         </div>
 
-        {/* Stacked KPIs */}
+        {/* Min / Max ranges */}
         <div className="sidebar-section">
-          <div className="section-title">Averages</div>
+          <div className="section-title">Range (Min → Max)</div>
           <div className="kpi-stack">
             {[
-              ["Total Records", s.total_records],
-              ["Total People",  s.total_people],
-              ["Avg BMI",       s.avg_bmi],
-              ["Avg Steps",     s.avg_steps.toLocaleString()],
-              ["Avg Sleep",     s.avg_sleep_hrs + " hrs"],
-              ["Avg Calories",  s.avg_calories],
-              ["Avg Sugar",     s.avg_sugar_g + " g"],
-              ["Avg Water",     s.avg_water_L + " L"],
-            ].map(([label, val]) => (
-              <div className="kpi-row" key={label}>
-                <span className="kpi-label">{label}</span>
-                <span className="kpi-val">{val}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Health flags */}
-        <div className="sidebar-section">
-          <div className="section-title">Health Flags</div>
-          <div className="kpi-stack">
-            {Object.entries(kpis.flags).map(([key, val]) => (
-              <div className="kpi-row" key={key}>
-                <span className="kpi-label">{key.replace(/_/g, " ")}</span>
-                <span className="flag-val">{val}</span>
+              ["Steps",    s.min_steps,    s.max_steps,    ""],
+              ["Sleep",    s.min_sleep,    s.max_sleep,    " hrs"],
+              ["Calories", s.min_calories, s.max_calories, ""],
+              ["BMI",      s.min_bmi,      s.max_bmi,      ""],
+              ["Water",    s.min_water,    s.max_water,    " L"],
+              ["Sugar",    s.min_sugar,    s.max_sugar,    " g"],
+              ["Weight",   s.min_weight,   s.max_weight,   " kg"],
+            ].map(([label, min, max, unit]) => (
+              <div className="minmax-row" key={label}>
+                <div className="minmax-label">{label}</div>
+                <div className="minmax-vals">
+                  <span className="minmax-min">{min}{unit}</span>
+                  <span className="minmax-arrow">→</span>
+                  <span className="minmax-max">{max}{unit}</span>
+                </div>
               </div>
             ))}
           </div>
@@ -137,8 +192,8 @@ function App() {
             type="text"
             placeholder="Search by name or ID..."
             value={search}
-            onFocus={() => setShowDropdown(true)}
-            onChange={e => { setSearch(e.target.value); setShowDropdown(true); setSelectedPerson(null); }}
+            onFocus={() => { setShowDropdown(true); }}
+            onChange={e => { setSearch(e.target.value); setShowDropdown(true); }}
           />
           {search && (
             <button className="search-clear" onClick={clearPerson}>✕</button>
@@ -158,33 +213,12 @@ function App() {
 
         {/* ══ PERSON DETAIL VIEW ══ */}
         {selectedPerson && selectedPerson.stats ? (() => {
-          const p   = selectedPerson.stats;
+          const p    = selectedPerson.stats;
           const name = selectedPerson.person_name;
-
-          // Radar chart data for this person vs average
-          const radarData = [
-            { metric: "Steps",    person: p.avg_steps,    avg: s.avg_steps    },
-            { metric: "Sleep",    person: p.avg_sleep * 1000,   avg: s.avg_sleep_hrs * 1000 },
-            { metric: "Calories", person: p.avg_calories, avg: s.avg_calories },
-            { metric: "BMI",      person: p.avg_bmi * 100,      avg: s.avg_bmi * 100       },
-          ];
-
-          // Progress bar helper
-          const Bar2 = ({ label, value, max, color }) => (
-            <div className="prog-row">
-              <div className="prog-label">{label}</div>
-              <div className="prog-track">
-                <div className="prog-fill" style={{
-                  width: Math.min(100, (value / max) * 100) + "%",
-                  background: color
-                }} />
-              </div>
-              <div className="prog-val">{value}</div>
-            </div>
-          );
 
           return (
             <div>
+              {/* Person header */}
               <div className="person-header">
                 <div>
                   <div className="person-id">#{selectedPerson.person_id}</div>
@@ -230,52 +264,97 @@ function App() {
                 </div>
               </div>
 
-              {/* Progress bars vs group avg */}
+              {/* Person vs Group comparison bars */}
               <div className="chart-box">
                 <h3>Person vs Group Average</h3>
-                <p className="chart-note">How {name} compares to everyone in this period</p>
-                <div className="prog-section">
-                  <div className="prog-header">
-                    <span></span><span>Person</span><span style={{color:"#aaa"}}>Group avg</span>
-                  </div>
-                  <Bar2 label="Steps"    value={p.avg_steps}    max={20000}  color="#4f86f7" />
-                  <div className="prog-avg-line" style={{marginLeft: Math.min(100,(s.avg_steps/20000)*100)+"%"}} />
+                <p className="chart-note">
+                  How {name} compares to everyone in this period
+                </p>
 
-                  <Bar2 label="Sleep"    value={p.avg_sleep}    max={10}     color="#34c759" />
-                  <Bar2 label="Calories" value={p.avg_calories} max={4000}   color="#ff9500" />
-                  <Bar2 label="BMI"      value={p.avg_bmi}      max={40}     color="#af52de" />
+                {/* Legend */}
+                <div className="bar-legend">
+                  <span className="legend-dot" style={{background:"#4f86f7"}}></span>
+                  <span className="legend-label">{name}</span>
+                  <span className="legend-dot" style={{background:"#c8c8c8"}}></span>
+                  <span className="legend-label">Group average</span>
+                </div>
+
+                <div className="prog-section">
+                  {[
+                    ["Steps",    p.avg_steps,    s.avg_steps,     20000, "#4f86f7"],
+                    ["Sleep",    p.avg_sleep,    s.avg_sleep_hrs, 10,    "#34c759"],
+                    ["Calories", p.avg_calories, s.avg_calories,  4000,  "#ff9500"],
+                    ["BMI",      p.avg_bmi,      s.avg_bmi,       40,    "#af52de"],
+                  ].map(([label, personVal, groupVal, max, color]) => (
+                    <div className="prog-row" key={label}>
+                      <div className="prog-label">{label}</div>
+                      <div className="prog-bars">
+
+                        {/* Person bar */}
+                        <div className="bar-wrap">
+                          <div className="prog-track">
+                            <div className="prog-fill" style={{
+                              width: Math.min(100,(personVal/max)*100)+"%",
+                              background: color
+                            }}/>
+                          </div>
+                          <span className="bar-tip">
+                            {name}: {personVal}
+                          </span>
+                        </div>
+
+                        {/* Group average bar */}
+                        <div className="bar-wrap">
+                          <div className="prog-track">
+                            <div className="prog-fill" style={{
+                              width: Math.min(100,(groupVal/max)*100)+"%",
+                              background: "#c8c8c8"
+                            }}/>
+                          </div>
+                          <span className="bar-tip">
+                            Group avg: {groupVal}
+                          </span>
+                        </div>
+
+                      </div>
+                      <div className="prog-val">{personVal}</div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              {/* Two column: trend + flags */}
+              {/* Two columns */}
               <div className="two-col">
                 <div className="chart-box">
-                  <h3>Group Daily Steps Trend</h3>
+                  <h3>Daily Steps Trend</h3>
                   <ResponsiveContainer width="100%" height={200}>
                     <LineChart data={kpis.trends}>
                       <XAxis dataKey="date" tick={{fontSize:11}} />
                       <YAxis tick={{fontSize:11}} />
                       <Tooltip />
-                      <Line type="monotone" dataKey="avg_steps" stroke="#4f86f7" dot={true} name="Steps" />
+                      <Line type="monotone" dataKey="avg_steps"
+                        stroke="#4f86f7" dot={true} name="Steps" />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
 
                 <div className="chart-box">
-                  <h3>Health Flag Summary</h3>
+                  <h3>Health Flags</h3>
                   <div className="flag-cards">
                     {[
-                      ["Low Sleep",    p.days_low_sleep,  10, "#ff3b30"],
-                      ["High Sugar",   p.days_high_sugar, 10, "#ff9500"],
+                      ["Low Sleep",  p.days_low_sleep,  10, "#ff3b30"],
+                      ["High Sugar", p.days_high_sugar, 10, "#ff9500"],
                     ].map(([label, val, max, color]) => (
                       <div className="flag-card" key={label}>
                         <div className="flag-card-label">{label}</div>
-                        <div className="flag-card-val" style={{color}}>{val} days</div>
+                        <div className="flag-card-val" style={{color}}>
+                          {val} days
+                        </div>
                         <div className="flag-track">
                           <div className="flag-fill" style={{
                             width: Math.min(100,(val/max)*100)+"%",
                             background: color
-                          }} />
+                          }}/>
                         </div>
                       </div>
                     ))}
@@ -283,7 +362,7 @@ function App() {
                 </div>
               </div>
 
-              {/* Daily table */}
+              {/* Daily group averages table */}
               <div className="chart-box">
                 <h3>Daily Group Averages — {dateFrom} to {dateTo}</h3>
                 <table className="data-table">
@@ -315,14 +394,15 @@ function App() {
           );
         })() : (
 
-        /* ══ HOME VIEW — only summary stats for selected period ══ */
+        /* ══ HOME VIEW ══ */
         <div>
           <div className="home-title">
             <h2>Overview</h2>
-            <p className="chart-note">{dateFrom} to {dateTo} · {s.total_records} records · {s.total_people} people</p>
+            <p className="chart-note">
+              {dateFrom} to {dateTo} · {s.total_records} records · {s.total_people} people
+            </p>
           </div>
 
-          {/* Summary stat cards */}
           <div className="stat-cards">
             <div className="stat-card blue">
               <div className="stat-icon">👟</div>
@@ -356,7 +436,15 @@ function App() {
             </div>
           </div>
 
-          <p className="hint">👆 Search for a person above or change the time period on the left to explore the data.</p>
+          {s.total_rejected > 0 && (
+            <div className="rejected-banner">
+              ⚠️ {s.total_rejected} rows were rejected due to data issues.
+              Check <strong>backend/outputs/</strong> for rejected files.
+            </div>
+          )}
+          <p className="hint">
+            👆 Search for a person above or change the time period on the left to explore the data.
+          </p>
         </div>
         )}
       </div>

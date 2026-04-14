@@ -2,7 +2,7 @@ import pandas as pd
 
 # These are the columns we expect to exist in every file
 REQUIRED_COLUMNS = [
-    "person_id", "person_name", "date", "age",
+     "person_id", "date", "age",
     "weight_kg", "height_cm", "steps", "calories_intake",
     "water_liters", "protein_g", "sugar_g",
     "sleep_hours", "health_condition"
@@ -30,12 +30,15 @@ def validate(df):
     valid_rows = []
     rejected_rows = []
 
+
+    #used to iterate over the rows of a DataFrame, 
+    # returning each row as a Series object along with its index and the row data
     for index, row in df.iterrows():
         reasons = []
 
-        # Check 1: person_name must not be empty
-        if str(row["person_name"]).strip() == "" or str(row["person_name"]) == "nan":
-            reasons.append("person_name is empty")
+        # Check 1: person_id must not be empty
+        if str(row["person_id"]).strip() == "" or str(row["person_id"]) == "nan":
+            reasons.append("person_id is not right: " + str(row["person_id"]))
 
         # Check 2: age must be a number between 0 and 120
         try:
@@ -80,7 +83,7 @@ def validate(df):
     print("Valid rows: " + str(len(valid_df)))
     print("Rejected rows: " + str(len(rejected_df)))
 
-    return valid_df, rejected_df
+    return valid_df, rejected_df, {}
 
 
 # Test it directly
@@ -97,6 +100,6 @@ if __name__ == "__main__":
 
     if len(rejected_df) > 0:
         print("\nRejected rows:")
-        print(rejected_df[["person_name", "rejection_reason"]])
+        print(rejected_df[["person_id", "rejection_reason"]])
     else:
         print("\nNo rejected rows - all data is clean!")

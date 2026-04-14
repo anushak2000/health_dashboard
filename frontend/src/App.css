@@ -1,86 +1,287 @@
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body { background: #f0f2f5; font-family: Arial, sans-serif; color: #333; }
+/* Reset — remove default spacing from all elements */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
-.layout { display: flex; min-height: 100vh; }
+/* Page background and font */
+body {
+  background: #f0f2f5;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #333;
+}
 
-/* ══ SIDEBAR ══ */
+/* ── LAYOUT ────────────────────────────────────────────
+   This makes the page split into two parts:
+   left sidebar + right main content side by side
+──────────────────────────────────────────────────── */
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── SIDEBAR ───────────────────────────────────────────
+   The dark left panel with KPI info
+──────────────────────────────────────────────────── */
 .sidebar {
-  width: 230px; min-width: 230px;
-  background: #1a1a2e; color: white;
+  width: 230px;
+  min-width: 230px;
+  background: #1a1a2e;
+  color: white;
   padding: 20px 14px;
-  display: flex; flex-direction: column; gap: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
   overflow-y: auto;
 }
-.sidebar-top h1 { font-size: 20px; }
-.sidebar-sub { font-size: 12px; color: #666; margin-top: 2px; }
-.sidebar-section { display: flex; flex-direction: column; gap: 8px; }
-.section-title { font-size: 11px; color: #555; text-transform: uppercase; letter-spacing: 0.5px; }
 
-.date-filter { display: flex; flex-direction: column; gap: 6px; }
-.date-filter label { font-size: 11px; color: #888; }
+/* Sidebar title at the top */
+.sidebar-top h1 {
+  font-size: 20px;
+}
+
+.sidebar-sub {
+  font-size: 12px;
+  color: #666;
+  margin-top: 2px;
+}
+
+/* Each section inside the sidebar */
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Small uppercase label above each section */
+.section-title {
+  font-size: 11px;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ── DATE FILTER ───────────────────────────────────────
+   The From and To date pickers in the sidebar
+──────────────────────────────────────────────────── */
+.date-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.date-filter label {
+  font-size: 11px;
+  color: #888;
+}
+
 .date-filter input {
-  background: #16213e; border: 1px solid #2a2a4a;
-  color: white; border-radius: 6px;
-  padding: 6px 8px; font-size: 13px; width: 100%;
+  background: #16213e;
+  border: 1px solid #2a2a4a;
+  color: white;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  width: 100%;
 }
-.date-note { font-size: 12px; color: #555; }
 
-.kpi-stack { display: flex; flex-direction: column; }
-.kpi-row {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 7px 8px; border-radius: 6px;
+/* Small text showing days and people count */
+.date-note {
+  font-size: 12px;
+  color: #555;
 }
-.kpi-row:hover { background: #16213e; }
-.kpi-label { font-size: 12px; color: #888; }
-.kpi-val   { font-size: 13px; font-weight: bold; color: white; }
-.flag-val  { font-size: 13px; font-weight: bold; color: #ff6b6b; }
 
-/* ══ MAIN ══ */
-.main { flex: 1; padding: 20px; overflow-y: auto; position: relative; }
+/* ── MIN MAX ROWS ──────────────────────────────────────
+   Each row in the sidebar showing min → max range
+──────────────────────────────────────────────────── */
+.kpi-stack {
+  display: flex;
+  flex-direction: column;
+}
 
-/* ══ SEARCH ══ */
-.search-wrap { position: relative; margin-bottom: 20px; }
+.minmax-row {
+  padding: 8px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Highlight row when mouse hovers over it */
+.minmax-row:hover {
+  background: #16213e;
+}
+
+/* The label like STEPS, SLEEP etc */
+.minmax-label {
+  font-size: 10px;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+/* Container for the min → max values on one line */
+.minmax-vals {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+/* Min value shown in blue */
+.minmax-min {
+  font-size: 12px;
+  color: #5ac8fa;
+  font-weight: bold;
+}
+
+/* The arrow between min and max */
+.minmax-arrow {
+  font-size: 10px;
+  color: #444;
+}
+
+/* Max value shown in red */
+.minmax-max {
+  font-size: 12px;
+  color: #ff6b6b;
+  font-weight: bold;
+}
+
+/* ── MAIN CONTENT ──────────────────────────────────────
+   The right side of the page where charts appear
+──────────────────────────────────────────────────── */
+.main {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  position: relative;
+}
+
+/* ── SEARCH BAR ────────────────────────────────────────
+   The search box at the top of the main area
+──────────────────────────────────────────────────── */
+.search-wrap {
+  position: relative;
+  margin-bottom: 20px;
+}
+
 .search-input {
-  width: 100%; padding: 12px 40px 12px 16px;
-  border: 1px solid #ddd; border-radius: 10px;
-  font-size: 15px; outline: none;
-  background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-}
-.search-input:focus { border-color: #4f86f7; }
-.search-clear {
-  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-  background: none; border: none; font-size: 16px; color: #aaa; cursor: pointer;
-}
-.dropdown {
-  position: absolute; top: 100%; left: 0; right: 0;
-  background: white; border: 1px solid #eee; border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-  z-index: 100; max-height: 260px; overflow-y: auto;
-}
-.dropdown-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 16px; cursor: pointer; font-size: 14px;
-}
-.dropdown-item:hover { background: #f0f6ff; }
-.drop-id   { font-size: 12px; color: #aaa; min-width: 42px; }
-.drop-name { color: #333; }
-
-/* ══ HOME VIEW ══ */
-.home-title { margin-bottom: 16px; }
-.home-title h2 { font-size: 22px; color: #1a1a2e; }
-.hint { font-size: 13px; color: #aaa; margin-top: 20px; text-align: center; padding: 20px; }
-
-/* ══ STAT CARDS ══ */
-.stat-cards {
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  gap: 14px; margin-bottom: 20px;
-}
-.stat-card {
-  background: white; border-radius: 12px; padding: 18px;
+  width: 100%;
+  padding: 12px 40px 12px 16px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  font-size: 15px;
+  outline: none;
+  background: white;
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-  display: flex; flex-direction: column; gap: 6px;
+}
+
+/* Blue border when you click on the search box */
+.search-input:focus {
+  border-color: #4f86f7;
+}
+
+/* The X button inside the search box */
+.search-clear {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  font-size: 16px;
+  color: #aaa;
+  cursor: pointer;
+}
+
+/* ── SEARCH DROPDOWN ───────────────────────────────────
+   The list of names that appears when you type
+──────────────────────────────────────────────────── */
+.dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  z-index: 100;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+/* Each name in the dropdown */
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.dropdown-item:hover {
+  background: #f0f6ff;
+}
+
+/* The person ID shown in grey */
+.drop-id {
+  font-size: 12px;
+  color: #aaa;
+  min-width: 42px;
+}
+
+/* The person name shown in dark */
+.drop-name {
+  color: #333;
+}
+
+/* ── HOME PAGE ─────────────────────────────────────────
+   What shows when no person is selected
+──────────────────────────────────────────────────── */
+.home-title {
+  margin-bottom: 16px;
+}
+
+.home-title h2 {
+  font-size: 22px;
+  color: #1a1a2e;
+}
+
+/* Small hint text at the bottom of home page */
+.hint {
+  font-size: 13px;
+  color: #aaa;
+  margin-top: 20px;
+  text-align: center;
+  padding: 20px;
+}
+
+/* ── KPI CARDS ─────────────────────────────────────────
+   The coloured cards showing avg steps, sleep etc
+──────────────────────────────────────────────────── */
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: white;
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   border-top: 4px solid #eee;
 }
+
+/* Each card has a different colour on top */
 .stat-card.blue   { border-color: #4f86f7; }
 .stat-card.green  { border-color: #34c759; }
 .stat-card.orange { border-color: #ff9500; }
@@ -88,60 +289,300 @@ body { background: #f0f2f5; font-family: Arial, sans-serif; color: #333; }
 .stat-card.red    { border-color: #ff3b30; }
 .stat-card.teal   { border-color: #5ac8fa; }
 .stat-card.pink   { border-color: #ff2d55; }
+
 .stat-icon  { font-size: 20px; }
 .stat-label { font-size: 12px; color: #999; text-transform: uppercase; }
 .stat-val   { font-size: 26px; font-weight: bold; color: #1a1a2e; }
 
-/* ══ PERSON VIEW ══ */
+/* ── PERSON VIEW ───────────────────────────────────────
+   What shows when a person is selected
+──────────────────────────────────────────────────── */
 .person-header {
-  display: flex; justify-content: space-between;
-  align-items: flex-start; margin-bottom: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 18px;
 }
-.person-id   { font-size: 12px; color: #aaa; margin-bottom: 2px; }
+
+.person-id        { font-size: 12px; color: #aaa; margin-bottom: 2px; }
 .person-header h2 { font-size: 22px; color: #1a1a2e; }
-.person-sub  { font-size: 13px; color: #888; margin-top: 4px; }
+.person-sub       { font-size: 13px; color: #888; margin-top: 4px; }
+
+/* The clear button top right */
 .clear-btn {
-  background: none; border: 1px solid #ddd; border-radius: 8px;
-  padding: 6px 14px; font-size: 13px; cursor: pointer; color: #888;
+  background: none;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  color: #888;
 }
+
 .clear-btn:hover { background: #f5f5f5; }
 
-/* ══ PROGRESS BARS ══ */
+/* ── CHART BOXES ───────────────────────────────────────
+   White cards that contain charts and tables
+──────────────────────────────────────────────────── */
 .chart-box {
-  background: white; border-radius: 12px; padding: 20px;
-  margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 }
-.chart-box h3   { font-size: 16px; color: #1a1a2e; margin-bottom: 6px; }
-.chart-note     { font-size: 13px; color: #aaa; margin-bottom: 14px; }
 
-.prog-header { display: flex; justify-content: space-between; font-size: 12px; color: #aaa; margin-bottom: 10px; }
-.prog-section { display: flex; flex-direction: column; gap: 12px; }
-.prog-row { display: grid; grid-template-columns: 80px 1fr 60px; align-items: center; gap: 12px; }
+.chart-box h3 { font-size: 16px; color: #1a1a2e; margin-bottom: 6px; }
+.chart-note   { font-size: 13px; color: #aaa; margin-bottom: 14px; }
+
+/* ── PROGRESS BARS ─────────────────────────────────────
+   The coloured bars showing person vs group average
+──────────────────────────────────────────────────── */
+.prog-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Each row has: label | bar | value */
+.prog-row {
+  display: grid;
+  grid-template-columns: 80px 1fr 60px;
+  align-items: center;
+  gap: 12px;
+}
+
 .prog-label { font-size: 13px; color: #555; }
-.prog-track { background: #f0f0f0; border-radius: 6px; height: 10px; overflow: hidden; }
-.prog-fill  { height: 100%; border-radius: 6px; transition: width 0.4s; }
-.prog-val   { font-size: 13px; font-weight: bold; color: #333; text-align: right; }
 
-/* ══ FLAG CARDS ══ */
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.flag-cards { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
-.flag-card  { display: flex; flex-direction: column; gap: 6px; }
-.flag-card-label { font-size: 13px; color: #555; }
-.flag-card-val   { font-size: 22px; font-weight: bold; }
-.flag-track { background: #f0f0f0; border-radius: 6px; height: 8px; overflow: hidden; }
-.flag-fill  { height: 100%; border-radius: 6px; }
+/* The grey background track */
+.prog-track {
+  background: #f0f0f0;
+  border-radius: 6px;
+  height: 10px;
+  overflow: hidden;
+}
 
-/* ══ TABLE ══ */
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+/* The coloured fill inside the track */
+.prog-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.4s;
+}
+
+.prog-val {
+  font-size: 13px;
+  font-weight: bold;
+  color: #333;
+  text-align: right;
+}
+
+/* ── FLAG CARDS ────────────────────────────────────────
+   Low sleep and high sugar warning bars
+──────────────────────────────────────────────────── */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.flag-cards     { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+.flag-card      { display: flex; flex-direction: column; gap: 6px; }
+.flag-card-label{ font-size: 13px; color: #555; }
+.flag-card-val  { font-size: 22px; font-weight: bold; }
+
+.flag-track {
+  background: #f0f0f0;
+  border-radius: 6px;
+  height: 8px;
+  overflow: hidden;
+}
+
+.flag-fill { height: 100%; border-radius: 6px; }
+
+/* ── DATA TABLE ────────────────────────────────────────
+   The table showing daily averages
+──────────────────────────────────────────────────── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
 .data-table th {
-  text-align: left; padding: 10px 12px;
-  background: #f8f9fa; color: #666;
-  font-size: 11px; text-transform: uppercase;
+  text-align: left;
+  padding: 10px 12px;
+  background: #f8f9fa;
+  color: #666;
+  font-size: 11px;
+  text-transform: uppercase;
   border-bottom: 1px solid #eee;
 }
-.data-table td { padding: 10px 12px; border-bottom: 1px solid #f5f5f5; }
 
+.data-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+/* ── NO DATA SCREEN ────────────────────────────────────
+   Shows when selected date range has no data
+──────────────────────────────────────────────────── */
+.no-data {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 60vh;
+  gap: 12px;
+  color: #888;
+  text-align: center;
+}
+
+.no-data-icon   { font-size: 48px; }
+.no-data h2     { font-size: 22px; color: #333; }
+.no-data p      { font-size: 14px; color: #aaa; }
+.no-data strong { color: #4f86f7; }
+
+.reset-btn {
+  margin-top: 10px;
+  padding: 10px 20px;
+  background: #4f86f7;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.reset-btn:hover { background: #3a6fd8; }
+
+/* ── LOADING SCREEN ────────────────────────────────────
+   Shows while data is being fetched
+──────────────────────────────────────────────────── */
 .loading {
-  display: flex; justify-content: center; align-items: center;
-  height: 100vh; font-size: 18px; color: #666;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  font-size: 18px;
+  color: #666;
+}
+
+/* ══ COMPARISON BARS ══ */
+.bar-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: #666;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.legend-label {
+  margin-right: 16px;
+}
+
+/* Each metric row: label | bars | value */
+.prog-row {
+  display: grid;
+  grid-template-columns: 80px 1fr 70px;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.prog-row:last-child {
+  border-bottom: none;
+}
+
+.prog-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #444;
+}
+
+/* Stack two bars per metric */
+.prog-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Wrapper shows tooltip on hover */
+.bar-wrap {
+  position: relative;
+}
+
+/* Grey background track */
+.prog-track {
+  background: #f0f0f0;
+  border-radius: 20px;
+  height: 8px;
+  overflow: visible;
+}
+
+/* Coloured fill */
+.prog-fill {
+  height: 100%;
+  border-radius: 20px;
+  transition: width 0.5s ease;
+}
+
+/* Value on the right */
+.prog-val {
+  font-size: 14px;
+  font-weight: bold;
+  color: #1a1a2e;
+  text-align: right;
+}
+
+/* Tooltip on hover */
+.bar-tip {
+  display: none;
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1a1a2e;
+  color: white;
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+/* Small triangle under tooltip */
+.bar-tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: #1a1a2e;
+}
+
+.bar-wrap:hover .bar-tip {
+  display: block;
+}
+
+/* ══ REJECTED BANNER ══ */
+.rejected-banner {
+  background: #fff8e1;
+  border: 1px solid #ff9500;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #8a6000;
+  margin-bottom: 16px;
 }
